@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: http: data:; media-src 'self' https: http:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>公众号下载器</title>
+  <link rel="stylesheet" href="../kit/ui/kit.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body class="kit">
+  <header class="kit-header">
+    <div class="kit-brand">
+      <h1 data-kit-text="title">公众号下载器</h1>
+      <span class="kit-muted" data-kit-text="version"></span>
+    </div>
+    <div class="kit-header-actions">
+      <button class="kit-btn sm ghost" id="open-dir" type="button">打开下载目录</button>
+    </div>
+  </header>
+
+  <main class="kit-main">
+    <section class="kit-card gzh-fetch">
+      <div class="kit-card-body">
+        <div class="gzh-urlbar">
+          <textarea class="kit-input" id="url" rows="1" spellcheck="false" placeholder="粘贴公众号文章链接；多篇就一行一个；也可以粘公众号主页链接（…/mp/homepage?__biz=…&hid=…）；贴图文章、图片链接也能直接粘"></textarea>
+          <button class="kit-btn primary" id="parse" type="button">解析文章</button>
+          <button class="kit-btn ghost" id="paste" type="button">粘贴</button>
+        </div>
+        <div class="gzh-hint kit-muted">
+          支持 mp.weixin.qq.com 的文章（含视频、图片、图文混排）。一篇：解析后逐块勾选要保留的内容，点「导出并保存」；多篇：一行一个链接，点「批量下载」，每篇自己一个文件夹，文档和素材都在里面。<br>
+          <b>贴图文章</b>：整篇只有图片的「图片消息」链接也能像普通文章一样解析，图和配文都会列出来。<br>
+          <b>贴图链接</b>：直接把图片地址（<code>https://mmbiz.qpic.cn/…</code>、<code>https://….jpg</code> 这类）粘进来，一行一个，点「下载贴图」就把原图存到「贴图」文件夹，不用先有文章。<br>
+          <b>主页批量下载</b>：粘 <code>mp.weixin.qq.com/mp/homepage?__biz=…&hid=…</code> 这种「主页模板」链接，会列出该主页的全部文章，勾选后批量下载。<b>只有这种主页链接能读</b>；微信里点公众号看到的「主页 / 历史消息」链接（<code>/mp/profile_ext</code>）和合集链接（<code>/mp/appmsgalbum</code>）需要微信登录，读不了。
+        </div>
+        <div class="gzh-hint kit-muted kit-hidden" id="image-result"></div>
+      </div>
+    </section>
+
+    <section class="kit-card gzh-batch kit-hidden" id="batch">
+      <div class="kit-card-body">
+        <div class="gzh-batch-head">
+          <h3>批量下载</h3>
+          <span class="kit-muted" id="batch-summary">共 0 篇</span>
+          <span class="kit-spacer"></span>
+          <label class="gzh-batch-field">
+            <span>格式</span>
+            <select class="kit-select" id="batch-format">
+              <option value="pdf">PDF（含图片）</option>
+              <option value="docx">Word（.docx）</option>
+            </select>
+          </label>
+          <button class="kit-btn sm ghost" id="batch-pick-dir" type="button">选择位置</button>
+          <button class="kit-btn primary" id="batch-start" type="button">开始批量下载</button>
+        </div>
+        <div class="gzh-batch-dir kit-muted" id="batch-dir"></div>
+        <div class="gzh-batch-list" id="batch-list"></div>
+      </div>
+    </section>
+
+    <section class="kit-card gzh-batch kit-hidden" id="home">
+      <div class="kit-card-body">
+        <div class="gzh-batch-head">
+          <h3>主页文章</h3>
+          <span class="kit-muted" id="home-summary">正在读取主页…</span>
+          <span class="kit-spacer"></span>
+          <button class="kit-btn sm ghost" id="home-all" type="button">全选</button>
+          <button class="kit-btn sm ghost" id="home-none" type="button">全不选</button>
+          <label class="gzh-batch-field">
+            <span>格式</span>
+            <select class="kit-select" id="home-format">
+              <option value="pdf">PDF（含图片）</option>
+              <option value="docx">Word（.docx）</option>
+            </select>
+          </label>
+          <button class="kit-btn sm ghost" id="home-pick-dir" type="button">选择位置</button>
+          <button class="kit-btn primary" id="home-start" type="button">下载选中的 0 篇</button>
+        </div>
+        <div class="gzh-batch-dir kit-muted" id="home-dir"></div>
+        <div class="gzh-batch-list" id="home-list"></div>
+      </div>
+    </section>
+
+    <section class="kit-hidden" id="result">
+      <div class="kit-card gzh-summary">
+        <div class="kit-card-body gzh-summary-body">
+          <div class="gzh-cover" id="cover-box"><span class="kit-muted">封面</span></div>
+          <div class="gzh-summary-main">
+            <h2 id="title">—</h2>
+            <p class="kit-muted" id="meta"></p>
+            <div class="gzh-legend">
+              <span class="kit-badge">文字 <b id="count-text">0</b></span>
+              <span class="kit-badge">图片 <b id="count-image">0</b></span>
+              <span class="kit-badge">视频 <b id="count-video">0</b></span>
+              <span class="kit-muted" id="bytes"></span>
+            </div>
+          </div>
+        </div>
+        <div class="gzh-toolbar">
+          <button class="kit-btn sm ghost" data-select="all" type="button">全选</button>
+          <button class="kit-btn sm ghost" data-select="text" type="button">只选文字</button>
+          <button class="kit-btn sm ghost" data-select="image" type="button">只选图片</button>
+          <button class="kit-btn sm ghost" data-select="video" type="button">只选视频</button>
+          <button class="kit-btn sm ghost" data-select="none" type="button">全不选</button>
+          <span class="kit-spacer"></span>
+          <span class="kit-muted" id="selected-count">已选 0 项</span>
+        </div>
+      </div>
+
+      <div class="gzh-blocks" id="blocks"></div>
+
+      <div class="kit-card gzh-export">
+        <div class="kit-card-body">
+          <div class="gzh-export-row gzh-save-row">
+            <label class="gzh-field gzh-field-grow">
+              <span>保存到</span>
+              <input class="kit-input" id="save-dir" type="text" spellcheck="false" readonly placeholder="默认：下载目录下的「公众号下载器」">
+            </label>
+            <button class="kit-btn ghost" id="pick-dir" type="button">选择位置</button>
+            <button class="kit-btn ghost kit-hidden" id="reset-dir" type="button">用默认位置</button>
+          </div>
+          <div class="gzh-export-row">
+            <label class="gzh-field">
+              <span>文件名</span>
+              <input class="kit-input" id="filename" type="text" spellcheck="false" placeholder="公众号文章">
+            </label>
+            <label class="gzh-field gzh-field-sm">
+              <span>导出格式</span>
+              <select class="kit-select" id="format">
+                <option value="pdf">PDF（A4 排版，含图片）</option>
+                <option value="docx">Word（.docx 可编辑）</option>
+              </select>
+            </label>
+            <label class="gzh-check-inline"><input type="checkbox" id="include-source" checked> 文末附原文链接</label>
+          </div>
+          <div class="gzh-export-row">
+            <button class="kit-btn primary" id="export" type="button">导出并保存</button>
+            <span class="kit-muted gzh-export-hint">文档和勾选的图片、视频一起存到上面这个位置</span>
+            <span class="kit-spacer"></span>
+            <button class="kit-btn ghost" id="open-article" type="button">打开原文</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="gzh-progress kit-hidden" id="progress">
+        <div class="gzh-progress-bar"><i id="progress-bar"></i></div>
+        <div class="gzh-progress-text" id="progress-text"></div>
+      </div>
+
+      <div class="kit-card gzh-result kit-hidden" id="save-result">
+        <div class="kit-card-body">
+          <p id="save-text"></p>
+          <div class="kit-row">
+            <button class="kit-btn sm" id="open-saved" type="button">打开文件</button>
+            <button class="kit-btn sm ghost" id="reveal-saved" type="button">在文件夹中定位</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="kit-card gzh-dl" id="dl">
+      <div class="gzh-dl-head">
+        <h3>下载管理</h3>
+        <span class="kit-badge" id="dl-badge">0</span>
+        <span class="kit-spacer"></span>
+        <button class="kit-btn sm ghost" id="dl-clear" type="button">清除已完成</button>
+      </div>
+      <div class="gzh-dl-list" id="dl-list"></div>
+      <div class="gzh-dl-empty kit-muted" id="dl-empty">还没有下载任务。勾选文章里的图片或视频，点「导出并保存」，文件会和文档放在同一个文件夹。</div>
+    </section>
+  </main>
+
+  <footer class="kit-footer">
+    <span class="kit-muted" id="footer-tip">粘贴链接后点「解析文章」；多篇就一行一个，点「批量下载」；主页模板链接可直接列出全部文章；贴图文章和图片链接也能直接粘</span>
+    <span class="kit-spacer"></span>
+    <span class="kit-muted" id="footer-dir"></span>
+  </footer>
+
+  <script src="../kit/ui/kit.js"></script>
+  <script src="parse.js"></script>
+  <script src="render.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

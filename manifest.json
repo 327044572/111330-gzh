@@ -1,0 +1,13 @@
+{
+  "id": "com.111330.gzh",
+  "name": "公众号下载器",
+  "version": "1.0.11",
+  "description": "粘贴公众号文章链接（支持一行一个批量，也支持主页模板链接批量下载），逐块勾选后点一次「导出并保存」：文档、原图、视频一起存进同一个文件夹；贴图文章（图片消息）和图片链接也能直接粘贴解析下载",
+  "author": "111330",
+  "homepage": "https://111330.com",
+  "icon": "icon.png",
+  "standalone": true,
+  "main": "main.js",
+  "minAppVersion": "2.13.0",
+  "permissions": []
+}
